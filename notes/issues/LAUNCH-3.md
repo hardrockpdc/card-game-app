@@ -182,7 +182,7 @@ Remaining, in order:
    track.
 3. One dev-client rebuild covering both native changes (CLAUDE.md §3.4). On device: sound
    effects still play (LAUNCH-5's failure mode) and a test error reaches Sentry.
-4. Play Console: declare Diagnostics → Crash Data in the Data Safety form. This cannot be
-   done from the repo.
+4. Play Console Data Safety form, including crash data. Saved 2026-12-05 with answers
+   checked against the code; not yet sent for review.
 5. Device-check the Solitaire Card memoization (Post-Launch Checklist).
 6. `eas build --profile production --platform android`, then submit.

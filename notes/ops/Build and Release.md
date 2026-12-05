@@ -27,7 +27,8 @@ Left before the next production build (same order as [[LAUNCH-3]]):
 2. Bump `android.versionCode` to 10.
 3. One dev-client rebuild. On device, check that sound effects still play and that a test
    error reaches Sentry.
-4. Declare Diagnostics → Crash Data in the Play Console Data Safety form.
+4. Play Console Data Safety form, including crash data. Saved 2026-12-05; not yet sent
+   for review.
 5. Run `eas build --profile production --platform android`, then submit to Play Console.
 
 ### Build workflow (for native deps/config changes)

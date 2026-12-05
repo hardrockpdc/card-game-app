@@ -35,7 +35,7 @@ without cause.
   have left local Wi-Fi as the only multiplayer, which has never been tested on real
   devices and fails on networks that block device discovery. It would also have
   dropped remote play, iOS–Android cross-play and the planned paid online unlock. The
-  safeguard is staying on Spark with no billing account linked. **Not yet confirmed
-  in the Firebase console** (Project settings → Usage and billing). If the app outgrows
+  safeguard is staying on Spark with no billing account linked. Confirmed 2026-12-05 in the Firebase console: Spark plan, no billing
+  account linked. If the app outgrows
   Spark, revisit with real usage numbers, with the paid online unlock as the way to
   fund Blaze.

@@ -146,6 +146,10 @@ until the rules are re-published.
       approval. `docs/privacy.html` and `notes/ops/App Store Review Notes.md`
       were both updated in the same change; the console form is the one part
       that cannot be done from the repo.
+      **Saved 2026-12-05, not yet sent for review.** All seven data types and
+      the other answers were checked against the code; the final answers are in
+      `notes/ops/App Store Review Notes.md` → "Google Play → Data safety form".
+      Tick this once it is sent for review.
 - [x] **Add a privacy-policy line covering crash data leaving the device.**
       Done 2026-08-18 in `4f47d36`. `docs/privacy.html` now has a "Crash
       reporting" section stating that Sentry is bundled but switched off and
