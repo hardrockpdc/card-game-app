@@ -2,11 +2,11 @@
 id: LAUNCH-5
 type: launch
 area: build
-status: open
+status: partial
 severity: medium
 opened: 2026-09-10
-verified: 2026-09-10
-evidence: "Play Console review 2026-09-10: App content > Foreground service permissions declaration shows OVERDUE, compliance deadline 2024-01-31. app.json android.permissions does not list any FOREGROUND_SERVICE permission — it comes from node_modules/expo-audio/android/src/main/AndroidManifest.xml, which declares FOREGROUND_SERVICE and FOREGROUND_SERVICE_MEDIA_PLAYBACK plus two services (AudioControlsService, foregroundServiceType mediaPlayback; AudioRecordingService, foregroundServiceType microphone) and merges them into the app manifest"
+verified: 2026-12-05
+evidence: "Fixed in code 2026-12-05, not yet built. app.json android.blockedPermissions now lists FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK and RECORD_AUDIO; new plugins/withoutAudioServices.js adds tools:node=remove for expo-audio's AudioControlsService and AudioRecordingService (__tests__/withoutAudioServices.test.js). An Android-only run of the full prebuild plugin chain shows all five remove markers in the app manifest. Pending: dev-client rebuild + device check that sounds still play and the permissions are gone, then the versionCode 10 upload and the Play Console declaration clearing"
 ---
 
 ## Problem
@@ -41,7 +41,8 @@ corrected, pointed the other way.
 `plugins/withoutMediaPermissions.js` already strips `READ_MEDIA_IMAGES` and friends that
 `expo-image-picker` injects, for exactly this reason — Play flags permissions the app does
 not need, and `android.blockedPermissions` does not reliably remove a same-manifest entry.
-The same plugin shape extends to these two permissions.
+The same plugin shape extends to these two permissions. *(Wrong — see the 2026-12-05
+section below. That plugin cannot remove library-manifest entries.)*
 
 Preferred: **remove**. It matches what the app actually does and it retires the
 declaration rather than answering it.
@@ -68,3 +69,79 @@ The console shows a second warning: **"Your app uses deprecated APIs or paramete
 edge-to-edge."** `react-native-edge-to-edge` is in `expo.plugins`. No fix is proposed here
 because none has been investigated — most likely it tracks an Expo/RN version bump rather
 than anything in this repo. Recorded so it is not rediscovered from scratch.
+
+## Verified 2026-12-05 — fixed in code, not yet built
+
+Claims above, re-checked against today's code:
+
+- `app.json` `android.permissions` lists no `FOREGROUND_SERVICE` permission — **true**
+  (the six listed are as stated).
+- `expo-audio`'s library manifest declares both foreground-service permissions and both
+  services — **true**, and it also declares `RECORD_AUDIO`, which the original writeup
+  missed. `expo-audio` is the only installed library declaring any of them.
+- `game/sounds.js` only plays short effects — **true**: `createAudioPlayer`,
+  `setAudioModeAsync`, then `seekTo(0)` + `play()` (`game/sounds.js:68-69`). No lock-screen
+  or background API.
+- "Already opts out of recording" via `microphonePermission: false` /
+  `recordAudioAndroid: false` — **false for Android**; see below.
+- `android.blockedPermissions` "does not reliably remove a same-manifest entry" (the
+  precedent paragraph, quoting `plugins/withoutMediaPermissions.js`'s header) —
+  **unclear**. Expo's `ensureBlockedPermission` removes any same-name entry and then adds
+  the remove marker, so it should. The original failure on v4–v6 may have had another
+  cause (the checklist blames a local `android/` folder that made EAS skip prebuild).
+  Not settled here; see [[LAUNCH-6]] for a side effect that *is* settled.
+- The Play Console claims (overdue, 2024-01-31 deadline, the edge-to-edge warning) —
+  **not checkable from the repo**; they stand as recorded on 2026-09-10.
+
+
+**The approach above would not have worked.** `plugins/withoutMediaPermissions.js` deletes
+entries from the app's own manifest. `expo-audio`'s permissions and services live in the
+*library* manifest, which Gradle's manifest merger adds afterwards, so deleted lines come
+straight back. The only thing that removes a library entry is a `tools:node="remove"`
+marker in the app manifest, which the merger applies after merging. Expo writes exactly
+that marker for every name in `android.blockedPermissions` (`ensureBlockedPermission` in
+`@expo/config-plugins/build/android/Permissions.js`).
+
+**What changed:**
+
+- `app.json` → `android.blockedPermissions` gains `FOREGROUND_SERVICE`,
+  `FOREGROUND_SERVICE_MEDIA_PLAYBACK` and `RECORD_AUDIO`.
+- New `plugins/withoutAudioServices.js`, registered in `app.json` `plugins`, adds
+  `tools:node="remove"` for `expo.modules.audio.service.AudioControlsService` and
+  `expo.modules.audio.service.AudioRecordingService`. Covered by
+  `__tests__/withoutAudioServices.test.js`.
+
+**Why removing the services is safe, as of `expo-audio` 1.1.1:**
+`AudioControlsService` only starts from `AudioPlayer.setActiveForLockScreen(true)`
+(`AudioPlayer.kt:103-106`), the lock-screen media-controls API. `game/sounds.js` never calls
+it; it uses only `createAudioPlayer`, `setAudioModeAsync`, `seekTo` and `play`.
+`AudioRecordingService` only starts from `AudioRecorder`, and the app never records.
+`AudioControlsService.clearSession()` does run, but is a no-op when the service never
+started (`AudioControlsService.kt:381-382`). The plugin's header says to re-check all of
+this on any `expo-audio` upgrade.
+
+**`RECORD_AUDIO` was coming from two places, and both are now covered.** The original
+writeup said the app "already opts out of recording" via `recordAudioAndroid: false`. That
+only stops `expo-audio`'s *plugin* adding the permission. Its library manifest still
+declares it. Separately, `expo-image-picker`'s plugin adds `RECORD_AUDIO` to the app
+manifest by default, because `microphonePermission` is not set to `false` in `app.json`.
+The microphone is never used, and the privacy notes say so. The new `blockedPermissions`
+entry removes both copies.
+
+**Checked in the container:** a run of the full Android prebuild plugin chain (Expo's
+default plugins included, in memory, no files written) produced an app manifest with
+`tools:node="remove"` on all three permissions and both services, plus the `tools`
+namespace. `npm test`: 51 suites / 599 tests green.
+
+**Still to check, so this stays `partial`:**
+
+1. After the dev-client rebuild:
+   `adb shell dumpsys package com.pedro.cardgameapp | grep -E "FOREGROUND_SERVICE|RECORD_AUDIO"`
+   prints nothing. That is the merged result, which the container cannot produce,
+   because local Android builds do not work here.
+2. On the device, the deal and win sounds still play and mute still works. A crash on
+   the first sound would mean the service is needed after all. In that case, revert the
+   plugin.
+3. After the versionCode 10 upload: Play Console → App bundle explorer lists neither
+   permission, and the overdue declaration clears. Whether it clears while versionCode 9
+   (closed) and 8 (internal) are still active is unknown.

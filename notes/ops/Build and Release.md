@@ -23,7 +23,8 @@ Done since 2026-08-15:
   [[LAUNCH-4]]). It is native config, so it does nothing until the next dev-client rebuild.
 
 Left before the next production build (same order as [[LAUNCH-3]]):
-1. Fix [[LAUNCH-5]] (foreground-service permission merged in by `expo-audio`).
+1. Fix [[LAUNCH-5]] (foreground-service permission merged in by `expo-audio`). Done in
+   code 2026-12-05; device check pending.
 2. Bump `android.versionCode` to 10.
 3. One dev-client rebuild. On device, check that sound effects still play and that a test
    error reaches Sentry.

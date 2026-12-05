@@ -63,8 +63,11 @@ actual installed-from-Play build:
       2026-09-10), and `app.json` still says 9. Bump `app.json` →
       android.versionCode before every `eas build`.
 - [ ] **Clear the foreground-service declaration** that Play shows as overdue. The
-      permission comes from `expo-audio`, not this app. The fix is to remove it, then
-      check on a device that sound effects still play. See [[LAUNCH-5]].
+      permission comes from `expo-audio`, not this app. **Removed in code 2026-12-05**
+      (`android.blockedPermissions` plus `plugins/withoutAudioServices.js`), along with
+      the unused `RECORD_AUDIO`. Still to do: rebuild, check on a device that sound
+      effects still play, then confirm Play clears the declaration after the
+      versionCode 10 upload. See [[LAUNCH-5]].
 
 ## Future work (whenever you're ready)
 - [ ] **iOS / App Store** — see [[iOS Setup]] (Apple Developer account + iOS

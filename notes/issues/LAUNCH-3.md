@@ -178,6 +178,7 @@ readable stack trace.
 Remaining, in order:
 
 1. Fix [[LAUNCH-5]] — the foreground-service permission that `expo-audio` merges in. Native.
+   Done in code 2026-12-05; device check pending.
 2. Bump `android.versionCode` 9 → 10. Play rejects 9 because it is already on the closed
    track.
 3. One dev-client rebuild covering both native changes (CLAUDE.md §3.4). On device: sound
