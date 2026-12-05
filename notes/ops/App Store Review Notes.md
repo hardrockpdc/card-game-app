@@ -162,8 +162,8 @@ Camera/photo permission is used only for an optional profile picture. The
 original stays on the device; a downscaled copy is shared with other players
 during a multiplayer game.
 
-There are no user accounts or login, no ads, no ad identifiers, no analytics,
-and no in-app purchases. Coins are play money with no cash value. Crash reports
+There are no user accounts or login, no ads, no ad identifiers, no analytics
+SDKs, and no in-app purchases. Coins are play money with no cash value. Crash reports
 (the error, screen, app version and device model, no personal data) are sent to
 Sentry so bugs can be fixed.
 
@@ -177,19 +177,39 @@ Privacy policy: https://hardrockpdc.github.io/card-game-app/privacy.html
 
 ## Google Play → Data safety form
 
-Mirror the Apple labels above:
+Checked against the code on 2026-12-05. Play's definitions differ from Apple's in places
+(see the purpose note below), so do not copy the Apple labels word for word.
 
-- **Data collected:** App activity (in-game state), Photos (optional profile
-  picture), Personal info → Name (display name), Device or other IDs (Firebase
-  anonymous UID), App info and performance → Crash logs and Diagnostics (Sentry,
-  since the DSN was set on 2026-09-09 in `bab0eac`).
-- **Purpose** for all of the above: App functionality. Not shared with third
-  parties for advertising; not used for tracking. Firebase and Sentry process the
-  data on the app's behalf as service providers, which Play does not count as
-  "sharing".
-- **Data is encrypted in transit:** Yes (Firebase and Sentry both use TLS).
-- **Users can request deletion:** Room data is deleted automatically when the host
-  leaves; on-device data is removed by uninstalling.
+Every type below is **collected, not shared** and **not processed ephemerally**. Firebase and
+Sentry process data on the app's behalf as service providers, which Play does not count as
+sharing. Nothing is used for ads or tracking.
+
+| Data type | Required? | Purpose | Why |
+|---|---|---|---|
+| Personal info → Name | Optional | App functionality | Display name in online rooms; falls back to "Player"/"Host" when blank (`game/onlineRoom.js:89,148`) |
+| Photos | Optional | App functionality | Optional profile picture, downscaled and sent to other players (`game/avatarTransmit.js`) |
+| App activity → Other actions | Required | App functionality | Online game state. Play's own example for this type is gameplay. **Not** "App interactions", which means tap/page-view counts; nothing records those (no Sentry touch or navigation instrumentation) |
+| App activity → Other user-generated content | Optional | App functionality | Who Am I?'s typed secret and yes/no questions (up to 120 characters), sent through Firebase in online games (`screens/WhoAmIGameScreen.js:272,281`) |
+| Device or other IDs | Required | App functionality | Firebase anonymous UID, created at every launch (`App.js:132`), even for single-player |
+| App info and performance → Crash logs | Required | Analytics | Sentry; no in-app switch to turn it off |
+| App info and performance → Diagnostics | Required | Analytics | Sentry error context (screen, app version, device model) |
+
+**Purpose for crash data is Analytics on Play, App Functionality on Apple.** Play's
+Analytics purpose covers diagnosing and fixing crashes; Apple's App Functionality
+definition explicitly includes "minimize app crashes". Each store gets its own definition.
+
+- **Encrypted in transit:** Yes (Firebase and Sentry both use TLS).
+- **Deletion — answer "No".** Do **not** claim automatic deletion within 90 days. Sentry
+  keeps errors 30 days (Developer plan) or 90 (paid), which would fit, but Firebase would
+  not. Rooms are removed on a clean exit (`game/onlineTransport.js:336-338`), and a host
+  sweeps its own leftover room on its next launch, but a host who never reopens the app
+  leaves the room — names, photos, game state — **forever**
+  (`game/roomCleanup.js:1-20`). Nothing in the repo cleans up anonymous Auth users
+  either. Fixing that needs a server-side TTL, which needs Cloud Functions, which needs
+  the Blaze plan.
+- **Accounts:** the app does not let users create an account, and there is no external
+  login. The anonymous Firebase UID is created silently at launch, has no credentials,
+  and cannot be signed back into on another device.
 - **Digital purchases:** No. (Revisit if the freemium unlock in
   `notes/product/Post-Launch Checklist.md` ever ships.)
 
