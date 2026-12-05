@@ -100,3 +100,18 @@ reconnect within 60s and confirm the game resumes (not just ends); separately te
 host backgrounding and returning, and a client's own network blipping (self-lost
 overlay + Rejoin). Also confirms the minor secondary risk this ticket originally noted
 (the modal-stacking guard) actually holds in practice.
+
+## Checked 2026-12-05 — still untested, now cheap to test
+
+Status stays `partial`. The 2026-09-08/09 emulator sessions played online Go Fish, but only
+tested **leaving on purpose** with Back ([[BUG-21]]). Nobody simulated a **dropped
+connection** mid-game, which is the path this ticket is about. The wiring is unchanged:
+`screens/GoFishGameScreen.js` still imports `useOnlineReconnect` (line 34), calls it at
+line 117, gates the round modal on `!reconnect.overlayVisible` (line 706) and renders
+`reconnect.overlay` (line 737).
+
+What changed is the cost. The two-emulator setup from 2026-09-08 gives two devices
+without a second phone. Test: start an online Go Fish game on both emulators, force-stop
+the app on the client, and check the host shows the pause overlay with a countdown.
+Then reopen the client and check it rejoins, or let the countdown run out and check the
+game ends cleanly.

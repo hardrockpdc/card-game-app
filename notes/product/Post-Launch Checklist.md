@@ -1,5 +1,5 @@
 ---
-verified: 2026-08-18
+verified: 2026-12-05
 ---
 
 # Post-Launch Checklist
@@ -58,8 +58,13 @@ actual installed-from-Play build:
       Also confirm **Anonymous** sign-in is enabled (Authentication → Sign-in
       method) — the rules require `auth != null`, so nothing works without it.
       Full rule-by-rule explanation lives in [[Database Rules]].
-- [ ] **Each upload needs a higher versionCode** — next build is 9, then 10, etc.
-      (bump `app.json` → android.versionCode before every `eas build`).
+- [ ] **Each upload needs a higher versionCode** — next build is **10**. versionCode 9
+      was released to the closed track on 2026-07-26 (Play Console, recorded
+      2026-09-10), and `app.json` still says 9. Bump `app.json` →
+      android.versionCode before every `eas build`.
+- [ ] **Clear the foreground-service declaration** that Play shows as overdue. The
+      permission comes from `expo-audio`, not this app. The fix is to remove it, then
+      check on a device that sound effects still play. See [[LAUNCH-5]].
 
 ## Future work (whenever you're ready)
 - [ ] **iOS / App Store** — see [[iOS Setup]] (Apple Developer account + iOS

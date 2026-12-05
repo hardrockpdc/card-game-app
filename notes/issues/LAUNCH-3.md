@@ -5,8 +5,8 @@ area: build
 status: open
 severity: high
 opened: 2026-08-15
-verified: 2026-09-10
-evidence: "app.json:37 versionCode 9 / 1.1.0 (app.json:5), CORRECTED 2026-09-10 — versionCode 9 WAS built and released to the closed track on 2026-07-26, per the Play Console itself; the repo never recorded it and this ticket wrongly said "never built" until now. v8 (1.0.0) sits on the Internal testing track, not Closed; the 2026-08-02 rules fixes were reported republished in the Firebase console by Pedro on 2026-08-18 -- unconfirmable from the repo, and the committed database.rules.json was checked the same day as paste-clean (single top-level rules key, no comment keys); as of 2026-09-09 the checklist's BLOCKING section has 2 unchecked items (sentryDsn, Solitaire memoization device-check) — the 2-device retest passed 2026-09-09; app.json:59 expo.extra.sentryDsn is still null"
+verified: 2026-12-05
+evidence: "app.json:5,37 still versionCode 9 / 1.1.0 — versionCode 9 was built and released to the closed track 2026-07-26 (Play Console, recorded 2026-09-10), so the next upload must be 10; that build predates the 2026-08-02 security fixes (ab6e47e, 9c1c09b). Firebase rules republished 2026-08-18 (reported) and confirmed by the 2-device emulator retest 2026-09-09. app.json:59 expo.extra.sentryDsn is set and app.json:76 lists @sentry/react-native/expo (bab0eac, 2026-09-09, closes LAUNCH-4) — native, so not live until a dev-client rebuild. Post-Launch Checklist still has 2 unchecked BLOCKING items: Play Console Data Safety crash-data declaration, Solitaire memoization device-check. LAUNCH-5 (expo-audio foreground-service permission) also blocks the next Android upload"
 ---
 
 ## Problem
@@ -165,3 +165,24 @@ Every version of this note reasoned about the store from repo contents alone, an
 repo cannot see the Play Console. The staleness argument was sound; the build history was
 invented from the absence of a commit saying otherwise. Console state needs to be read,
 not inferred — the same rule this ticket already applies to the Firebase rules.
+
+## Update 2026-12-05 — Sentry is configured; what is left
+
+The `sentryDsn` lines in the 2026-08-18 and 2026-09-09 updates above are out of date.
+Commit `bab0eac` (2026-09-09) set `expo.extra.sentryDsn` (`app.json:59`) and added the
+`@sentry/react-native/expo` config plugin (`app.json:76`), which closed [[LAUNCH-4]]. Both
+are native config, so crash reporting does nothing until a dev-client rebuild. It is
+trustworthy only after a deliberate test error shows up in the Sentry console with a
+readable stack trace.
+
+Remaining, in order:
+
+1. Fix [[LAUNCH-5]] — the foreground-service permission that `expo-audio` merges in. Native.
+2. Bump `android.versionCode` 9 → 10. Play rejects 9 because it is already on the closed
+   track.
+3. One dev-client rebuild covering both native changes (CLAUDE.md §3.4). On device: sound
+   effects still play (LAUNCH-5's failure mode) and a test error reaches Sentry.
+4. Play Console: declare Diagnostics → Crash Data in the Data Safety form. This cannot be
+   done from the repo.
+5. Device-check the Solitaire Card memoization (Post-Launch Checklist).
+6. `eas build --profile production --platform android`, then submit.
