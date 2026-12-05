@@ -27,3 +27,15 @@ without cause.
   the app ships Android phone-first, so Fold/tablet free-rotation was deprioritized.
   Responsive _sizing_ (`useLayoutMode()`) still applies within the locked
   orientation.
+- **Considered removing online multiplayer to avoid future Firebase costs. Decided:
+  keep it** (2026-12-05). The worry was a surprise bill if the app gets popular after
+  release. On the free Spark plan that cannot happen: going over a limit turns online
+  play off for the month instead of billing, and past 100 simultaneous connections new
+  players are refused while connected ones keep playing. Removing online would also
+  have left local Wi-Fi as the only multiplayer, which has never been tested on real
+  devices and fails on networks that block device discovery. It would also have
+  dropped remote play, iOS–Android cross-play and the planned paid online unlock. The
+  safeguard is staying on Spark with no billing account linked. **Not yet confirmed
+  in the Firebase console** (Project settings → Usage and billing). If the app outgrows
+  Spark, revisit with real usage numbers, with the paid online unlock as the way to
+  fund Blaze.
