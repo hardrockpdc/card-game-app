@@ -1,5 +1,5 @@
 ---
-verified: 2026-08-18
+verified: 2026-12-05
 ---
 
 # App Store Review Notes — Card Night
@@ -53,8 +53,8 @@ this commit onward. It is configured for crash reports only — `tracesSampleRat
 `enableAutoSessionTracking: false`, `sendDefaultPii: false` — so no performance
 tracing, no session replay, and no IP address or other personal data. What leaves the
 device is the error and stack, the screen, the app version and the device model.
-Builds already on the store (versionCode 8) predate the DSN and still transmit
-nothing.
+Builds already on the store (versionCode 9 on the closed track, versionCode 8 on
+internal testing) predate the DSN and transmit nothing.
 
 **Not present at all:** ads, ad SDKs, ad identifiers (IDFA/AAID), analytics SDKs,
 in-app purchases, real-money gambling, chat, location, contacts, microphone
@@ -136,9 +136,9 @@ Privacy policy: https://hardrockpdc.github.io/card-game-app/privacy.html
   Functionality. Used for tracking: No.
 - **User Content → Other User Content** — the display name and in-game state.
   Linked to the user: No. Used for: App Functionality. Used for tracking: No.
-- **Diagnostics → Crash Data** — declare only if `expo.extra.sentryDsn` is set in
-  the build being submitted. It is `null` today, so omit it for now and revisit
-  this line before any build that enables Sentry.
+- **Diagnostics → Crash Data** — Sentry crash reports. Declare it: `expo.extra.sentryDsn`
+  has been set since 2026-09-09 (`bab0eac`), so every build from then on sends them.
+  Linked to the user: No. Used for: App Functionality. Used for tracking: No.
 
 Nothing is used for tracking, so the App Tracking Transparency prompt is not
 required and `NSUserTrackingUsageDescription` is intentionally absent.
@@ -163,7 +163,9 @@ original stays on the device; a downscaled copy is shared with other players
 during a multiplayer game.
 
 There are no user accounts or login, no ads, no ad identifiers, no analytics,
-and no in-app purchases. Coins are play money with no cash value.
+and no in-app purchases. Coins are play money with no cash value. Crash reports
+(the error, screen, app version and device model, no personal data) are sent to
+Sentry so bugs can be fixed.
 
 To test without a second device: tap "Single Player" -> "Blackjack" and play a
 hand. All single-player modes work fully offline.
@@ -179,10 +181,13 @@ Mirror the Apple labels above:
 
 - **Data collected:** App activity (in-game state), Photos (optional profile
   picture), Personal info → Name (display name), Device or other IDs (Firebase
-  anonymous UID).
+  anonymous UID), App info and performance → Crash logs and Diagnostics (Sentry,
+  since the DSN was set on 2026-09-09 in `bab0eac`).
 - **Purpose** for all of the above: App functionality. Not shared with third
-  parties for advertising; not used for tracking.
-- **Data is encrypted in transit:** Yes (Firebase uses TLS).
+  parties for advertising; not used for tracking. Firebase and Sentry process the
+  data on the app's behalf as service providers, which Play does not count as
+  "sharing".
+- **Data is encrypted in transit:** Yes (Firebase and Sentry both use TLS).
 - **Users can request deletion:** Room data is deleted automatically when the host
   leaves; on-device data is removed by uninstalling.
 - **Digital purchases:** No. (Revisit if the freemium unlock in
@@ -206,11 +211,10 @@ the same class of mistake this file was rewritten to remove.
 - [x] Privacy policy URL live at https://hardrockpdc.github.io/card-game-app/privacy.html
       (GitHub Pages, `main` /docs — verified 2026-08-15 in [[LAUNCH-1]])
 - [x] Privacy policy content matches actual app behavior (rewritten 2026-08-18)
-- [ ] **Publish `database.rules.json` in the Firebase console** — blocking, see
-      [[LAUNCH-3]]. Until this happens the shipped app is running against the
-      pre-2026-08-02 rules.
+- [x] **Publish `database.rules.json` in the Firebase console** — republished
+      2026-08-18 and confirmed by the 2-device retest on 2026-09-09 (see [[LAUNCH-3]]).
 - [ ] Confirm the demo flow (Single Player → Blackjack → bet + deal) works on a fresh install
 - [ ] Verify camera permission dialog shows the correct description from app.json
 - [ ] Confirm the local network permission dialog (iOS) shows on first multiplayer attempt
-- [ ] Re-check the Diagnostics/Crash Data label if `expo.extra.sentryDsn` was set in
-      the build being submitted
+- [ ] Declare crash data in both stores' privacy forms — `expo.extra.sentryDsn` is set
+      (since 2026-09-09), so every new build sends crash reports
