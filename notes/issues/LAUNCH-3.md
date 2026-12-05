@@ -6,7 +6,7 @@ status: open
 severity: high
 opened: 2026-08-15
 verified: 2026-12-05
-evidence: "app.json:5,37 still versionCode 9 / 1.1.0 — versionCode 9 was built and released to the closed track 2026-07-26 (Play Console, recorded 2026-09-10), so the next upload must be 10; that build predates the 2026-08-02 security fixes (ab6e47e, 9c1c09b). Firebase rules republished 2026-08-18 (reported) and confirmed by the 2-device emulator retest 2026-09-09. app.json:59 expo.extra.sentryDsn is set and app.json:76 lists @sentry/react-native/expo (bab0eac, 2026-09-09, closes LAUNCH-4) — native, so not live until a dev-client rebuild. Post-Launch Checklist still has 2 unchecked BLOCKING items: Play Console Data Safety crash-data declaration, Solitaire memoization device-check. LAUNCH-5 (expo-audio foreground-service permission) also blocks the next Android upload"
+evidence: "app.json:37 bumped to versionCode 10 on 2026-12-05, version still 1.1.0 (app.json:5) — versionCode 9 was built and released to the closed track 2026-07-26 (Play Console, recorded 2026-09-10), so the next upload had to be 10; that build predates the 2026-08-02 security fixes (ab6e47e, 9c1c09b). Firebase rules republished 2026-08-18 (reported) and confirmed by the 2-device emulator retest 2026-09-09. app.json:59 expo.extra.sentryDsn is set and app.json:76 lists @sentry/react-native/expo (bab0eac, 2026-09-09, closes LAUNCH-4) — native, so not live until a dev-client rebuild. Post-Launch Checklist still has 2 unchecked BLOCKING items: Play Console Data Safety crash-data declaration, Solitaire memoization device-check. LAUNCH-5 (expo-audio foreground-service permission) also blocks the next Android upload"
 ---
 
 ## Problem
@@ -180,7 +180,7 @@ Remaining, in order:
 1. Fix [[LAUNCH-5]] — the foreground-service permission that `expo-audio` merges in. Native.
    Done in code 2026-12-05; device check pending.
 2. Bump `android.versionCode` 9 → 10. Play rejects 9 because it is already on the closed
-   track.
+   track. Done 2026-12-05.
 3. One dev-client rebuild covering both native changes (CLAUDE.md §3.4). On device: sound
    effects still play (LAUNCH-5's failure mode) and a test error reaches Sentry.
 4. Play Console Data Safety form, including crash data. Saved 2026-12-05 with answers

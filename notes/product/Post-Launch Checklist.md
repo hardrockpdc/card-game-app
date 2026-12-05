@@ -60,8 +60,8 @@ actual installed-from-Play build:
       Full rule-by-rule explanation lives in [[Database Rules]].
 - [ ] **Each upload needs a higher versionCode** — next build is **10**. versionCode 9
       was released to the closed track on 2026-07-26 (Play Console, recorded
-      2026-09-10), and `app.json` still says 9. Bump `app.json` →
-      android.versionCode before every `eas build`.
+      2026-09-10). `app.json` was bumped to 10 on 2026-12-05. Bump `app.json` →
+      android.versionCode again before every later `eas build`.
 - [ ] **Clear the foreground-service declaration** that Play shows as overdue. The
       permission comes from `expo-audio`, not this app. **Removed in code 2026-12-05**
       (`android.blockedPermissions` plus `plugins/withoutAudioServices.js`), along with

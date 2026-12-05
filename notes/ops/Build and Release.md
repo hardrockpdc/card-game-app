@@ -8,8 +8,8 @@ verified: 2026-12-05
 
 The newest store build is **versionCode 9 (1.1.0)**. It was released to the closed track on
 2026-07-26. versionCode 8 (1.0.0) is on Internal testing. The repo never recorded the
-versionCode 9 build; the Play Console showed it on 2026-09-10. `app.json` is still on 9,
-so **the next upload must be versionCode 10**.
+versionCode 9 build; the Play Console showed it on 2026-09-10. `app.json` is on
+**versionCode 10** (bumped 2026-12-05) for the next upload.
 
 The versionCode 9 build predates the 2026-08-02 Firebase security fixes and everything
 since, including the 2026-09-08 poker variants, Back-button fixes and Blackjack's Double
@@ -25,7 +25,7 @@ Done since 2026-08-15:
 Left before the next production build (same order as [[LAUNCH-3]]):
 1. Fix [[LAUNCH-5]] (foreground-service permission merged in by `expo-audio`). Done in
    code 2026-12-05; device check pending.
-2. Bump `android.versionCode` to 10.
+2. Bump `android.versionCode` to 10. Done 2026-12-05.
 3. One dev-client rebuild. On device, check that sound effects still play and that a test
    error reaches Sentry.
 4. Play Console Data Safety form, including crash data. Saved 2026-12-05; not yet sent
