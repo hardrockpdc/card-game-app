@@ -466,17 +466,25 @@ function createFreeCellState() {
   };
 }
 
+// Standard Pyramid deals every card face up, so the player can plan ahead.
+// Whether a card can be played is a separate question, answered by
+// isPyramidExposed (no card resting on it), never by faceUp.
 function syncPyramidVisibility(rows) {
-  return rows.map((row, rowIndex) =>
-    row.map((card, colIndex) => {
-      if (!card) {
-        return null;
-      }
+  return rows.map((row) =>
+    row.map((card) => (card ? cloneCard(card, { faceUp: true }) : null)),
+  );
+}
 
-      const exposed = isPyramidExposed(rows, rowIndex, colIndex);
-      return cloneCard(card, { faceUp: exposed });
+function freePyramidCards(rows) {
+  const free = [];
+  rows.forEach((row, rowIndex) =>
+    row.forEach((card, colIndex) => {
+      if (card && isPyramidExposed(rows, rowIndex, colIndex)) {
+        free.push({ card, row: rowIndex, col: colIndex });
+      }
     }),
   );
+  return free;
 }
 
 function isPyramidExposed(rows, rowIndex, colIndex) {
@@ -948,33 +956,26 @@ function freeCellHasMoves(state) {
   return false;
 }
 
+// The stock recycles the waste forever (drawOneFromStock), so every stock and
+// waste card eventually reaches the waste top. The game is stuck only when no
+// King and no 13-pair is reachable from the free board cards plus that deck.
 function pyramidHasMoves(state) {
-  if (state.stock.length > 0 || state.waste.length > 0) {
+  const free = freePyramidCards(state.pyramidRows || []).map((f) => f.card.rank);
+  const deck = (state.stock || []).concat(state.waste || []).map((c) => c.rank);
+
+  if (free.includes(13) || deck.includes(13)) {
     return true;
   }
-
-  const wasteTop = topCard(state.waste);
-  if (!wasteTop) {
-    return false;
+  if (deck.some((rank) => free.includes(13 - rank))) {
+    return true;
   }
-
-  for (let row = 0; row < state.pyramidRows.length; row += 1) {
-    for (let col = 0; col < state.pyramidRows[row].length; col += 1) {
-      const card = state.pyramidRows[row][col];
-      if (!card || !card.faceUp) {
-        continue;
-      }
-
-      if (card.rank + wasteTop.rank === 13) {
-        return true;
-      }
-
-      if (card.rank === 13) {
+  for (let i = 0; i < free.length; i += 1) {
+    for (let j = i + 1; j < free.length; j += 1) {
+      if (free[i] + free[j] === 13) {
         return true;
       }
     }
   }
-
   return false;
 }
 
@@ -1565,52 +1566,59 @@ function handlePyramidTap(state, target) {
   }
 
   if (target.type === "waste") {
-    if (topCard(state.waste)) {
+    const wasteCard = topCard(state.waste);
+    // A King is worth 13 on its own, on the waste as anywhere else.
+    if (wasteCard && wasteCard.rank === 13) {
+      return finalizeStatus({
+        ...state,
+        selected: null,
+        moves: state.moves + 1,
+        waste: state.waste.slice(0, -1),
+        message: "Removed a king.",
+      });
+    }
+    if (wasteCard) {
       return setSelected(state, { type: "waste" });
     }
     return state;
   }
 
   if (target.type === "pyramid") {
-    const card =
-      state.pyramidRows[target.row] &&
-      state.pyramidRows[target.row][target.col];
-    if (!card || !card.faceUp) {
+    const rows = state.pyramidRows;
+    const card = rows[target.row] && rows[target.row][target.col];
+    if (!card || !isPyramidExposed(rows, target.row, target.col)) {
       return state;
     }
 
-    const wasteTop = topCard(state.waste);
-
-    if (wasteTop && card.rank + wasteTop.rank === 13) {
-      const nextRows = removePyramidCards(state.pyramidRows, target);
+    if (card.rank === 13) {
       return finalizeStatus({
         ...state,
         selected: null,
         moves: state.moves + 1,
-        pyramidRows: nextRows,
-        waste: state.waste.slice(0, -1),
+        pyramidRows: removePyramidCards(rows, target),
+        message: "Removed a king.",
+      });
+    }
+
+    // A board card the player already picked takes priority over the waste.
+    const picked =
+      state.selected && state.selected.type === "pyramid"
+        ? rows[state.selected.row] && rows[state.selected.row][state.selected.col]
+        : null;
+    if (picked && picked.rank + card.rank === 13) {
+      return finalizeStatus({
+        ...state,
+        selected: null,
+        moves: state.moves + 1,
+        pyramidRows: removePyramidCards(rows, state.selected, target),
         pairs: (state.pairs ?? 0) + 1,
         message: "Removed a pair.",
       });
     }
 
-    if (card.rank === 13 && !wasteTop) {
-      const nextRows = removePyramidCards(state.pyramidRows, target);
-      return finalizeStatus({
-        ...state,
-        selected: null,
-        moves: state.moves + 1,
-        pyramidRows: nextRows,
-        message: "Removed a king.",
-      });
-    }
+    const wasteTop = topCard(state.waste);
 
-    if (
-      state.selected &&
-      state.selected.type === "waste" &&
-      wasteTop &&
-      card.rank + wasteTop.rank === 13
-    ) {
+    if (wasteTop && card.rank + wasteTop.rank === 13) {
       const nextRows = removePyramidCards(state.pyramidRows, target);
       return finalizeStatus({
         ...state,
@@ -2117,7 +2125,7 @@ function getPyramidHint(state) {
   for (let r = 0; r < rows.length; r += 1) {
     for (let c = 0; c < (rows[r] || []).length; c += 1) {
       const card = rows[r][c];
-      if (!card || !card.faceUp) continue;
+      if (!card || !isPyramidExposed(rows, r, c)) continue;
       const result = solitaireReducer(
         { ...state, selected: null },
         tapAction({ type: "pyramid", row: r, col: c }),
@@ -2131,6 +2139,19 @@ function getPyramidHint(state) {
       };
     }
   }
+  const free = freePyramidCards(rows);
+  for (let i = 0; i < free.length; i += 1) {
+    for (let j = i + 1; j < free.length; j += 1) {
+      if (free[i].card.rank + free[j].card.rank === 13) {
+        return {
+          source: { type: "pyramid", row: free[i].row, col: free[i].col },
+          target: { type: "pyramid", row: free[j].row, col: free[j].col },
+        };
+      }
+    }
+  }
+  const wasteTop = topCard(state.waste || []);
+  if (wasteTop && wasteTop.rank === 13) return { source: { type: "waste" } };
   if ((state.stock || []).length > 0) return { source: { type: "stock" } };
   return null;
 }

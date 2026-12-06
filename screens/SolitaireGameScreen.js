@@ -45,6 +45,7 @@ import {
   canAutoComplete,
   nextFoundationMove,
   undoAction,
+  isPyramidBoardExposed,
 } from "../game/solitaire";
 import { getCardBackImage, getCardImage } from "../game/cardTheme";
 import { addCoins } from "../game/wallet";
@@ -169,10 +170,9 @@ function isHintFreecell(hint, index) {
 }
 
 function isHintPyramid(hint, row, col) {
-  return (
-    hint?.source?.type === "pyramid" &&
-    hint.source.row === row &&
-    hint.source.col === col
+  // A board pair hints both cards: source and target are both "pyramid".
+  return [hint?.source, hint?.target].some(
+    (t) => t?.type === "pyramid" && t.row === row && t.col === col,
   );
 }
 
@@ -190,6 +190,9 @@ function CardSlot({
   onPress,
   selected = false,
   disabled = false,
+  // Pyramid: a face-up card that is still covered. Dimmed so it reads as
+  // unplayable; disabled alone only drops opacity to 0.96.
+  blocked = false,
   small = true,
   sizeScale = 1.1,
   animateReveal = false,
@@ -220,6 +223,7 @@ function CardSlot({
         hinted && styles.cardTouchHint,
         pressed && !disabled && styles.cardTouchPressed,
         disabled && styles.cardTouchDisabled,
+        blocked && styles.cardTouchBlocked,
         hidden && styles.cardTouchHidden,
       ]}
     >
@@ -2448,7 +2452,12 @@ export default function SolitaireGameScreen({ navigation, route }) {
                         }
                         selected={selected}
                         hinted={isHintPyramid(hint, rowIndex, colIndex)}
-                        disabled={!card.faceUp}
+                        disabled={
+                          !isPyramidBoardExposed(state.pyramidRows, rowIndex, colIndex)
+                        }
+                        blocked={
+                          !isPyramidBoardExposed(state.pyramidRows, rowIndex, colIndex)
+                        }
                         style={{
                           width: pcW,
                           height: pcH,
@@ -2577,7 +2586,12 @@ export default function SolitaireGameScreen({ navigation, route }) {
                       }
                       selected={selected}
                       hinted={isHintPyramid(hint, rowIndex, colIndex)}
-                      disabled={!card.faceUp}
+                      disabled={
+                        !isPyramidBoardExposed(state.pyramidRows, rowIndex, colIndex)
+                      }
+                      blocked={
+                        !isPyramidBoardExposed(state.pyramidRows, rowIndex, colIndex)
+                      }
                       style={styles.slotCard}
                     />
                   );
@@ -3110,6 +3124,9 @@ const styles = StyleSheet.create({
   },
   cardTouchDisabled: {
     opacity: 0.96,
+  },
+  cardTouchBlocked: {
+    opacity: 0.55,
   },
   // Drag-and-drop: a legal drop target (foundation slot) glows green. Keeps the
   // base borderWidth (1) and only recolors, so highlighting can't shift layout.
