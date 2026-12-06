@@ -125,8 +125,7 @@ rank.
 
 ## Not done
 
-Stud's betting is five equal rounds with blinds rather than an ante plus a
-bring-in decided by the lowest up card, and action order does not move to the
-best showing hand. Both are real stud rules and neither is implemented; the
-hand deals, scores and pays correctly without them. Worth a separate note if it
-ever matters for this audience.
+Stud's betting was left as five equal rounds with blinds, with no ante, no
+bring-in from the lowest up card, and no move of the action to the best showing
+hand. All three were done on 2026-12-05 under [[BUG-24]] (code fixed, device
+check pending).

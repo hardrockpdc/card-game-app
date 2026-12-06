@@ -70,6 +70,11 @@ export const POKER_VARIANTS = {
     // the information the game is actually played on.
     studDealCounts: [3, 1, 1, 1, 1],
     studDownCardIndexes: [0, 1, 6],
+    // Stud has no blinds. Everyone antes every hand, and the lowest door card
+    // (first up card) is forced to open with the bring-in. Betting stays
+    // no-limit like every other variant here, not the fixed-limit of a casino.
+    ante: 5,
+    bringIn: 10,
   },
 };
 
@@ -749,6 +754,122 @@ export function redactStudHand(hand = [], variant = "sevenCardStud") {
   }
   const downIndexes = config.studDownCardIndexes ?? [];
   return hand.map((card, index) => (downIndexes.includes(index) ? null : card));
+}
+
+export function getStudUpCards(hand = [], variant = "sevenCardStud") {
+  return redactStudHand(hand, variant).filter(Boolean);
+}
+
+// Bring-in tie-break: equal door-card ranks are split by suit, lowest first.
+// The deck spells suits out ("clubs"); tests and older saves use the symbol.
+const STUD_SUIT_ORDER = {
+  clubs: 0,
+  "♣": 0,
+  diamonds: 1,
+  "♦": 1,
+  hearts: 2,
+  "♥": 2,
+  spades: 3,
+  "♠": 3,
+};
+
+// The seat whose door card is lowest: aces high, ties by suit. Seats that
+// cannot post (folded, or already all-in from the ante) are passed as null.
+// Returns -1 when no seat can post.
+export function findStudBringInSeat(doorCards = []) {
+  let lowestSeat = -1;
+  let lowestKey = Infinity;
+  doorCards.forEach((card, seat) => {
+    if (!card) return;
+    const key =
+      getCardValue(card) * 10 + (STUD_SUIT_ORDER[getCardSuit(card)] ?? 0);
+    if (key < lowestKey) {
+      lowestKey = key;
+      lowestSeat = seat;
+    }
+  });
+  return lowestSeat;
+}
+
+// Scores at most four up cards. Only made pairs and sets count, so straights
+// and flushes are ignored, as at a real stud table: quads > trips > two pair >
+// pair > high card, then the paired ranks, then the kickers.
+function scoreStudUpCards(cards) {
+  const counts = new Map();
+  for (const card of cards) {
+    const value = getCardValue(card);
+    counts.set(value, (counts.get(value) ?? 0) + 1);
+  }
+  const groups = [...counts.entries()]
+    .map(([value, count]) => ({ value, count }))
+    .sort((left, right) => right.count - left.count || right.value - left.value);
+  const top = groups[0]?.count ?? 0;
+  const pairs = groups.filter((group) => group.count === 2).length;
+  let category = 0;
+  if (top === 4) category = 4;
+  else if (top === 3) category = 3;
+  else if (pairs >= 2) category = 2;
+  else if (pairs === 1) category = 1;
+  return [category, ...groups.map((group) => group.value)];
+}
+
+// The seat that acts first on fourth street onward: best face-up cards. A tie
+// goes to the seat nearest the dealer's left. Seats out of the hand are null.
+// Returns -1 when no seat is left.
+export function findStudBestShowingSeat(upCardsBySeat = [], dealerIdx = 0) {
+  const n = upCardsBySeat.length;
+  let bestSeat = -1;
+  let bestScore = null;
+  for (let j = 1; j <= n; j += 1) {
+    const seat = (dealerIdx + j) % n;
+    const cards = upCardsBySeat[seat];
+    if (!cards) continue;
+    const score = scoreStudUpCards(cards);
+    if (bestSeat === -1 || comparePokerScores(score, bestScore) > 0) {
+      bestSeat = seat;
+      bestScore = score;
+    }
+  }
+  return bestSeat;
+}
+
+// Third street's forced bets. Every seat antes; the ante is dead money, so it
+// goes to `committed` and never counts toward the bet others must call. Then
+// the lowest door card among seats with chips left posts the bring-in as a
+// live bet. A short stack posts what it has and is all-in.
+export function postStudForcedBets({
+  stacks = [],
+  doorCards = [],
+  ante = 0,
+  bringIn = 0,
+}) {
+  let pot = 0;
+  const seats = stacks.map((chips) => {
+    const paid = Math.min(ante, chips);
+    pot += paid;
+    return {
+      chips: chips - paid,
+      bet: 0,
+      committed: paid,
+      allIn: chips - paid === 0,
+    };
+  });
+
+  const bringInSeat = findStudBringInSeat(
+    doorCards.map((card, seat) => (seats[seat]?.allIn ? null : card)),
+  );
+  let currentBet = 0;
+  if (bringInSeat >= 0) {
+    const seat = seats[bringInSeat];
+    const paid = Math.min(bringIn, seat.chips);
+    seat.chips -= paid;
+    seat.bet = paid;
+    seat.allIn = seat.chips === 0;
+    pot += paid;
+    currentBet = paid;
+  }
+
+  return { seats, pot, currentBet, bringInSeat };
 }
 
 export function getPokerHandLabel(result) {

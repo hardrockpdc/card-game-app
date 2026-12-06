@@ -42,6 +42,9 @@ import {
   drawReplacementCards,
   chooseFiveCardDrawDiscards,
   redactStudHand,
+  getStudUpCards,
+  findStudBestShowingSeat,
+  postStudForcedBets,
 } from "../game/poker";
 import { getTableTheme } from "../game/tableThemes";
 import {
@@ -115,21 +118,50 @@ function initDeal(
     };
   }
 
-  const sbIdx = n === 2 ? dealerIdx : (dealerIdx + 1) % n;
-  const bbIdx = n === 2 ? (dealerIdx + 1) % n : (dealerIdx + 2) % n;
-  const firstToAct = (bbIdx + 1) % n;
+  let firstToAct;
+  let pot;
+  let currentBet;
+  if (config.ante) {
+    // Stud: antes from everyone, then the lowest door card brings in. Action
+    // starts on the bring-in's left, so the bring-in acts last, the way the
+    // big blind does in Hold'em.
+    const pids = playerList.map((p) => String(p.id));
+    const forced = postStudForcedBets({
+      stacks: pids.map((pid) => playerStates[pid].chips),
+      doorCards: pids.map(
+        (pid) => getStudUpCards(hands[pid], config.key)[0] ?? null,
+      ),
+      ante: config.ante,
+      bringIn: config.bringIn,
+    });
+    pids.forEach((pid, seat) => {
+      playerStates[pid] = { ...playerStates[pid], ...forced.seats[seat] };
+    });
+    firstToAct =
+      forced.bringInSeat >= 0
+        ? (forced.bringInSeat + 1) % n
+        : (dealerIdx + 1) % n;
+    pot = forced.pot;
+    currentBet = forced.currentBet;
+  } else {
+    const sbIdx = n === 2 ? dealerIdx : (dealerIdx + 1) % n;
+    const bbIdx = n === 2 ? (dealerIdx + 1) % n : (dealerIdx + 2) % n;
+    firstToAct = (bbIdx + 1) % n;
 
-  const sbPid = String(playerList[sbIdx].id);
-  const bbPid = String(playerList[bbIdx].id);
-  const sbAmt = Math.min(SMALL_BLIND, playerStates[sbPid].chips);
-  const bbAmt = Math.min(BIG_BLIND, playerStates[bbPid].chips);
+    const sbPid = String(playerList[sbIdx].id);
+    const bbPid = String(playerList[bbIdx].id);
+    const sbAmt = Math.min(SMALL_BLIND, playerStates[sbPid].chips);
+    const bbAmt = Math.min(BIG_BLIND, playerStates[bbPid].chips);
 
-  playerStates[sbPid].chips -= sbAmt;
-  playerStates[sbPid].bet = sbAmt;
-  if (playerStates[sbPid].chips === 0) playerStates[sbPid].allIn = true;
-  playerStates[bbPid].chips -= bbAmt;
-  playerStates[bbPid].bet = bbAmt;
-  if (playerStates[bbPid].chips === 0) playerStates[bbPid].allIn = true;
+    playerStates[sbPid].chips -= sbAmt;
+    playerStates[sbPid].bet = sbAmt;
+    if (playerStates[sbPid].chips === 0) playerStates[sbPid].allIn = true;
+    playerStates[bbPid].chips -= bbAmt;
+    playerStates[bbPid].bet = bbAmt;
+    if (playerStates[bbPid].chips === 0) playerStates[bbPid].allIn = true;
+    pot = sbAmt + bbAmt;
+    currentBet = bbAmt;
+  }
 
   // playersToAct: ordered queue of player indices still to act
   const toAct = [];
@@ -145,10 +177,10 @@ function initDeal(
     deck: deck.slice(di),
     communityCards: [],
     hands,
-    pot: sbAmt + bbAmt,
+    pot,
     playerStates,
     currentPlayerIndex: toAct[0] ?? firstToAct,
-    currentBet: bbAmt,
+    currentBet,
     minRaise: BIG_BLIND,
     toAct,
     dealerIdx,
@@ -240,9 +272,23 @@ function advanceBettingRound(state) {
   }
 
   const n = state.players.length;
+  // Blind games start each later street on the dealer's left. Stud starts with
+  // the best face-up cards; if that player is all-in, the next seat round
+  // from them goes first.
+  let startIdx = (state.dealerIdx + 1) % n;
+  if (config.usesStudCards) {
+    const showing = state.players.map((p) => {
+      const pid = String(p.id);
+      return newPS[pid].folded
+        ? null
+        : getStudUpCards(newHands[pid] || [], config.key);
+    });
+    const best = findStudBestShowingSeat(showing, state.dealerIdx);
+    if (best >= 0) startIdx = best;
+  }
   const canAct = [];
-  for (let j = 1; j <= n; j++) {
-    const idx = (state.dealerIdx + j) % n;
+  for (let j = 0; j < n; j++) {
+    const idx = (startIdx + j) % n;
     const ps = newPS[String(state.players[idx].id)];
     if (!ps.folded && !ps.allIn) canAct.push(idx);
   }
@@ -1163,7 +1209,9 @@ export default function PokerGameScreen({ navigation, route }) {
               {POKER_VARIANTS[variant]?.label ?? "Texas Hold'em"}
             </Text>
             <Text style={styles.headerBlinds}>
-              Blinds {SMALL_BLIND}/{BIG_BLIND}
+              {POKER_VARIANTS[variant]?.ante
+                ? `Ante ${POKER_VARIANTS[variant].ante} · Bring-in ${POKER_VARIANTS[variant].bringIn}`
+                : `Blinds ${SMALL_BLIND}/${BIG_BLIND}`}
             </Text>
           </View>
         }

@@ -37,7 +37,8 @@ reconnect system — any drop, deliberate or accidental, still just ends the gam
 60s pause. See [[BUG-7]].
 
 **Poker (Texas Hold'em / Omaha / Five Card Draw / Seven Card Stud):** Private hole
-cards; blinds 10/20; starting chips 500. Streets: preflop → flop → turn → river →
+cards; blinds 10/20 (Seven Card Stud instead antes 5 and brings in 10, see [[BUG-24]]);
+starting chips 500. Streets: preflop → flop → turn → river →
 showdown. Actions: Fold, Check, Call, Raise. Hand ranking: Royal Flush down to High
 Card. Pot split on tie. Dealer rotates each hand. AI: Easy/Medium/Hard. Multiplayer
 tournament-end handling is deliberately unbuilt — `tournamentWinner` is only set in the
