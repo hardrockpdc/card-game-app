@@ -16,8 +16,8 @@ updating a note updates the board automatically.
 ## Needs attention
 
 Everything currently `open` or `partial`. Sorted by `severity`, but note that's a plain
-alphabetical sort (critical, high, low, medium) — not true priority order. With 13
-rows here as of 2026-12-05 (4 `open` + 9 `partial`; LAUNCH-5 joined on 2026-09-10, and
+alphabetical sort (critical, high, low, medium) — not true priority order. With 14
+rows here as of 2026-12-06 (5 `open` + 9 `partial`; LAUNCH-5 joined on 2026-09-10, and
 BUG-11 through BUG-22 all opened and closed in September) that's small enough to
 eyeball; click the `severity` column
 header in Obsidian to re-sort, or scan for `critical`/`high` first.
