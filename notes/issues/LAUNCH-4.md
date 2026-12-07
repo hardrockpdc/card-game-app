@@ -107,6 +107,31 @@ move in the same commit — the checklist had explicitly paired them:
 - `notes/product/Post-Launch Checklist.md` — item ticked, and a **new BLOCKING item**
   added for the Play Console Data Safety declaration.
 
+## 2026-12-06: release builds failed until the three variables were set
+
+The bare plugin entry is fine for dev builds, which skip the source-map upload. Release
+builds do not skip it. The first preview build after this change (EAS build
+`81484ab3-065a-44da-bdd9-78021c2b43c7`, versionCode 10) failed in
+`:app:createBundleReleaseJsAndAssets_SentryUpload_…` with
+`error: An organization ID or slug is required (provide with --org)`. The production
+build for the Play upload would have failed the same way.
+
+Fixed outside the repo: three EAS environment variables on the card-game-app project,
+applied to the **preview** and **production** environments only (dev builds don't need
+them):
+
+- `SENTRY_ORG` = `twistedmetl` (plain text)
+- `SENTRY_PROJECT` = `react-native` (plain text; the org's only project, its DSN matches
+  the one in `app.json`)
+- `SENTRY_AUTH_TOKEN` (secret; an organization auth token named
+  `eas-build-card-game-app`, created by Pedro, never in git or chat)
+
+Verified 2026-12-06: `eas env:list` shows all three on preview and production and none on
+development. The next preview build (`f531d416-7dbb-4fab-9586-1456896b92a5`, commit
+`eddec19`) finished, and its log shows "Uploaded files to Sentry" for release
+`com.pedro.cardgameapp@1.1.0+10` and `BUILD SUCCESSFUL`. Whether a test error then shows a
+readable stack trace in Sentry is still **unclear**: that is step 1 below.
+
 ## Still open, and it is not in the repo
 
 Two things stand between this and working crash reporting:

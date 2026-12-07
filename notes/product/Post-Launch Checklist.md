@@ -133,7 +133,9 @@ until the rules are re-published.
       which resolves the whole plugin chain and exits 0 — it warns only that
       organization/project are absent, which is by design: those and the auth
       token belong in `SENTRY_ORG` / `SENTRY_PROJECT` / `SENTRY_AUTH_TOKEN`
-      environment variables, never in the committed config. Checked separately:
+      environment variables, never in the committed config. All three were set
+      on EAS (preview + production environments) on 2026-12-06, after the first
+      release build failed without them; see [[LAUNCH-4]]. Checked separately:
       the "could not connect to Sentry native SDK" dialog on dev builds is
       `__DEV__`-guarded in the SDK and cannot reach players.
       **Still to do before this is trustworthy:** rebuild the dev client (native
