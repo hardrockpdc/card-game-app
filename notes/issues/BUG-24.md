@@ -2,11 +2,11 @@
 id: BUG-24
 type: bug
 area: poker
-status: partial
+status: fixed
 severity: medium
 opened: 2026-12-05
-verified: 2026-12-05
-evidence: "Before the fix, Seven Card Stud used the Hold'em blinds: PokerGameScreen.js initDeal posted SMALL_BLIND/BIG_BLIND (10/20) for every variant, and advanceBettingRound started every later street on the dealer's left. Fixed in code 2026-12-05: the sevenCardStud config has ante 5 and bringIn 10; initDeal's stud branch (PokerGameScreen.js:124-146) posts them through postStudForcedBets; advanceBettingRound (:278) starts streets 4 to 7 at findStudBestShowingSeat; the header reads 'Ante 5 · Bring-in 10' for stud. __tests__/poker.stud.test.js gained 23 tests, all failing before the change; 52 suites / 636 tests green after; Android bundle exports. Not yet played on a device"
+verified: 2026-12-07
+evidence: "Before the fix, Seven Card Stud used the Hold'em blinds: PokerGameScreen.js initDeal posted SMALL_BLIND/BIG_BLIND (10/20) for every variant, and advanceBettingRound started every later street on the dealer's left. Fixed in code 2026-12-05: the sevenCardStud config has ante 5 and bringIn 10; initDeal's stud branch (PokerGameScreen.js:124-146) posts them through postStudForcedBets; advanceBettingRound (:278) starts streets 4 to 7 at findStudBestShowingSeat; the header reads 'Ante 5 · Bring-in 10' for stud. __tests__/poker.stud.test.js gained 23 tests, all failing before the change; 52 suites / 636 tests green after. Played on the device 2026-12-07 (versionCode 10 preview build, driven over adb, one computer opponent): all five device checks passed. Not seen on a device: a table of three or more"
 ---
 
 ## Problem
@@ -83,9 +83,9 @@ no change.
   header text: **true**.
 - All hooks in `PokerGameScreen` sit above its first early return: **true** (no hooks
   were added).
-- Plays correctly on a device: **unclear**, not yet tried. Hence `partial`.
+- Plays correctly on a device: see the 2026-12-07 check below.
 
-## Device check still needed (why this is `partial`)
+## Device check list (written 2026-12-05)
 
 1. Start a single-player Seven Card Stud game. The header reads "Ante 5 · Bring-in 10".
 2. First hand: every stack drops by 5, and the player with the lowest face-up card has 10
@@ -93,3 +93,35 @@ no change.
 3. The player left of the bring-in acts first, and the bring-in acts last.
 4. On fourth street, whoever shows the best up cards (a pair beats no pair) acts first.
 5. Hold'em, Omaha and Five Card Draw still show "Blinds 10/20" and post blinds as before.
+
+## Device check 2026-12-07 (now `fixed`)
+
+Played on Pedro's phone, installed preview APK (versionCode 10), driven over Wireless
+debugging with adb taps and screenshots. Single player, Medium, one computer opponent.
+The first hand was a saved game from an older app version (two cards each, blinds 10/20);
+folding it let the next hand deal under the new code.
+
+1. Header reads "Ante 5 · Bring-in 10": **true**.
+2. Antes and bring-in: **true**. Hand 1: the computer's stack went 110 to 105 (ante); Pedro
+   anted and brought in 10 with a 3♦ door card. Hand 2: the computer's Q♦ was lower than
+   Pedro's A♣, so the computer brought in (stack 105 to 90) and the pot read 20, which
+   is 5 × 2 + 10.
+3. Bring-in acts last: **true**. In hand 1 the computer acted first and folded, and the
+   bring-in won the 20 pot, which also exercises the fold path no test covers. In hand 2
+   Pedro acted first and the bring-in acted after his call.
+4. Best showing hand acts first on streets 4 to 7: **true**. In hand 2 Pedro was the dealer
+   (🎩, `PokerGameScreen.js:1371`), so the old rule would have started every street with
+   the computer. Pedro acted first on every street (A-high over Q-high, then a showing
+   pair of aces over a pair of jacks). No "Computer checks" line appeared before his turn,
+   and that line is cleared at the start of each street (`:321`), so the computer had not
+   acted first. The seventh card was dealt face down. The showdown paid the pot correctly
+   (80 to 110).
+5. Other variants unchanged: **true** for Texas Hold'em ("Blinds 10/20", posts 10 and 20).
+   Omaha and Five Card Draw were not opened; they take the same blind branch.
+
+Not seen on a device: three or more players, and the short-stack all-in cases. Unit tests
+cover both.
+
+Seen while testing, filed separately if wanted: the showdown banner says "Peter win!" for a
+single winner (`PokerGameScreen.js:1355` and `:1524` always use "win"). It predates this
+fix.
