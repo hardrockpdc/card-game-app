@@ -3,6 +3,7 @@ import {
   getDailyStatus,
   claimDailyBonus,
   getBestStreak,
+  takeDailyBonusAutoShow,
   DAILY_REWARDS,
 } from "../game/dailyBonus";
 import { getCoins, setCoins, getLifetimeEarned } from "../game/wallet";
@@ -144,5 +145,28 @@ describe("M5 — the daily bonus is never paid twice when the claim write fails"
     const again = await claimDailyBonus(d("2026-07-03"));
     expect(again.claimed).toBe(false);
     expect(await getCoins()).toBe(before + DAILY_REWARDS[0]);
+  });
+});
+
+describe("takeDailyBonusAutoShow — the pop-up opens by itself once a day", () => {
+  test("opens by itself the first time today, not again the same day", async () => {
+    expect(await takeDailyBonusAutoShow(d("2026-07-03"))).toBe(true);
+    expect(await takeDailyBonusAutoShow(d("2026-07-03"))).toBe(false);
+  });
+
+  test("opens by itself again the next day while still unclaimed", async () => {
+    expect(await takeDailyBonusAutoShow(d("2026-07-03"))).toBe(true);
+    expect(await takeDailyBonusAutoShow(d("2026-07-04"))).toBe(true);
+  });
+
+  test("never opens by itself once today's bonus is claimed", async () => {
+    await claimDailyBonus(d("2026-07-03"));
+    expect(await takeDailyBonusAutoShow(d("2026-07-03"))).toBe(false);
+  });
+
+  test("passing on the pop-up still leaves today's bonus claimable", async () => {
+    await takeDailyBonusAutoShow(d("2026-07-03"));
+    const s = await getDailyStatus(d("2026-07-03"));
+    expect(s.canClaim).toBe(true);
   });
 });

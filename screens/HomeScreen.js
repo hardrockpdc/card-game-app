@@ -19,7 +19,7 @@ import {
   subscribeProfile,
 } from "../game/profile";
 import { getCoins } from "../game/wallet";
-import { getDailyStatus } from "../game/dailyBonus";
+import { getDailyStatus, takeDailyBonusAutoShow } from "../game/dailyBonus";
 import { checkAndClaim } from "../game/achievements";
 import ProfileAvatar from "../components/ProfileAvatar";
 import DailyBonusModal from "../components/DailyBonusModal";
@@ -50,6 +50,7 @@ export default function HomeScreen({ navigation }) {
   const [profile, setProfile] = useState(null);
   const [dailyClaimDay, setDailyClaimDay] = useState(null);
   const [showDailyBonus, setShowDailyBonus] = useState(false);
+  const [canClaimDaily, setCanClaimDaily] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
@@ -74,10 +75,14 @@ export default function HomeScreen({ navigation }) {
           );
         }
       })();
-      // Auto-surface the daily bonus if it's available today.
-      getDailyStatus().then((status) => {
-        if (active && status.canClaim) {
-          setDailyClaimDay(status.claimDay);
+      // Daily bonus: the gift button shows while today's bonus is unclaimed,
+      // and the pop-up opens by itself only once a day, so "Later" sticks.
+      getDailyStatus().then(async (status) => {
+        if (!active) return;
+        setCanClaimDaily(status.canClaim);
+        if (!status.canClaim) return;
+        setDailyClaimDay(status.claimDay);
+        if ((await takeDailyBonusAutoShow()) && active) {
           setShowDailyBonus(true);
         }
       });
@@ -204,6 +209,18 @@ export default function HomeScreen({ navigation }) {
                   </Text>
                 </View>
               )}
+              {canClaimDaily && dailyClaimDay !== null && (
+                <TouchableOpacity
+                  style={styles.giftPill}
+                  onPress={() => setShowDailyBonus(true)}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  accessibilityRole="button"
+                  accessibilityLabel="Claim daily bonus"
+                  accessibilityHint="Opens today's daily bonus"
+                >
+                  <Text style={styles.coinPillText}>🎁</Text>
+                </TouchableOpacity>
+              )}
             </View>
           )}
 
@@ -318,6 +335,7 @@ export default function HomeScreen({ navigation }) {
         claimDay={dailyClaimDay}
         onClose={() => setShowDailyBonus(false)}
         onClaimed={(result) => {
+          setCanClaimDaily(false);
           if (result?.newBalance != null) setCoins(result.newBalance);
         }}
       />
@@ -424,6 +442,14 @@ const styles = StyleSheet.create({
     color: "#ffd700",
     fontSize: 13,
     fontWeight: "bold",
+  },
+  giftPill: {
+    backgroundColor: "#16213e",
+    borderWidth: 1.5,
+    borderColor: "#b8860b",
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
   },
   singlePlayerButton: {
     backgroundColor: "#2e9e54",

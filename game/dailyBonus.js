@@ -19,6 +19,7 @@ const KEY_LAST_CLAIM = "@cardnight:daily:last_claim"; // "YYYY-MM-DD" (local)
 const KEY_STREAK_DAY = "@cardnight:daily:streak_day"; // 1..7, the last day claimed
 const KEY_CONSECUTIVE = "@cardnight:daily:consecutive"; // total consecutive days claimed
 const KEY_BEST_STREAK = "@cardnight:daily:best_streak"; // longest run, for achievements
+const KEY_PROMPTED_ON = "@cardnight:daily:prompted_on"; // "YYYY-MM-DD" the pop-up last opened by itself
 
 // Day 1..7 rewards.
 export const DAILY_REWARDS = [100, 125, 150, 175, 200, 250, 1000];
@@ -110,6 +111,24 @@ export async function getDailyStatus(now = new Date()) {
       alreadyClaimedToday: false,
       wasConsecutive: false,
     };
+  }
+}
+
+// Whether Home should open the bonus pop-up by itself. True at most once per
+// local day, and only while today's bonus is unclaimed; it records the day when
+// it says yes. So "Later" holds for the rest of the day, and the 🎁 button on
+// Home is how the player reopens it. A storage failure answers false: the 🎁
+// button still works.
+export async function takeDailyBonusAutoShow(now = new Date()) {
+  try {
+    const status = await getDailyStatus(now);
+    if (!status.canClaim) return false;
+    const today = todayKey(now);
+    if ((await AsyncStorage.getItem(KEY_PROMPTED_ON)) === today) return false;
+    await AsyncStorage.setItem(KEY_PROMPTED_ON, today);
+    return true;
+  } catch {
+    return false;
   }
 }
 
