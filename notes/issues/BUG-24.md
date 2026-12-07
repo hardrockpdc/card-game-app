@@ -122,6 +122,5 @@ folding it let the next hand deal under the new code.
 Not seen on a device: three or more players, and the short-stack all-in cases. Unit tests
 cover both.
 
-Seen while testing, filed separately if wanted: the showdown banner says "Peter win!" for a
-single winner (`PokerGameScreen.js:1355` and `:1524` always use "win"). It predates this
-fix.
+Seen while testing: the showdown banner said "Peter win!" for a single winner. It
+predates this fix; filed and fixed as [[BUG-25]].

@@ -872,6 +872,14 @@ export function postStudForcedBets({
   return { seats, pot, currentBet, bringInSeat };
 }
 
+// Showdown banner text: "Peter wins!" for one winner, "Peter & Computer win!"
+// for a split pot. The trophy emoji is added by the screen.
+export function formatShowdownWinners(winners) {
+  const names = (winners ?? []).map((w) => w.name);
+  if (names.length === 0) return "";
+  return `${names.join(" & ")} ${names.length === 1 ? "wins" : "win"}!`;
+}
+
 export function getPokerHandLabel(result) {
   if (!result) {
     return "No hand";

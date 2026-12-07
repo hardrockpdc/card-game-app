@@ -45,6 +45,7 @@ import {
   getStudUpCards,
   findStudBestShowingSeat,
   postStudForcedBets,
+  formatShowdownWinners,
 } from "../game/poker";
 import { getTableTheme } from "../game/tableThemes";
 import {
@@ -1352,7 +1353,7 @@ export default function PokerGameScreen({ navigation, route }) {
             {phase === "showdown"
               ? handResult?.type === "fold"
                 ? `🏆 ${handResult.winnerName} wins (all folded)`
-                : `🏆 ${handResult?.winners?.map((w) => w.name).join(" & ")} win!`
+                : `🏆 ${formatShowdownWinners(handResult?.winners)}`
               : isMyTurn
                 ? "▶ Your turn"
                 : `${currentPlayer?.name}'s turn`}
@@ -1521,7 +1522,7 @@ export default function PokerGameScreen({ navigation, route }) {
         title={
           handResult?.type === "fold"
             ? `🏆 ${handResult.winnerName} wins!`
-            : `🏆 ${(handResult?.winners ?? []).map((w) => w.name).join(" & ")} win!`
+            : `🏆 ${formatShowdownWinners(handResult?.winners)}`
         }
         message=""
         showContinue={isHost}

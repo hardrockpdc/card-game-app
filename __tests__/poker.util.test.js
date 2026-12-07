@@ -1,4 +1,8 @@
-import { combinationsOfSize, getPokerVariantConfig } from "../game/poker";
+import {
+  combinationsOfSize,
+  getPokerVariantConfig,
+  formatShowdownWinners,
+} from "../game/poker";
 
 describe("combinationsOfSize", () => {
   test("C(5,2) yields 10 unique combinations in index order", () => {
@@ -61,5 +65,22 @@ describe("getPokerVariantConfig", () => {
     expect(getPokerVariantConfig("omaha")).not.toBe(
       getPokerVariantConfig("texasHoldem"),
     );
+  });
+});
+
+describe("formatShowdownWinners", () => {
+  test("one winner takes the singular verb", () => {
+    expect(formatShowdownWinners([{ name: "Peter" }])).toBe("Peter wins!");
+  });
+
+  test("a split pot joins the names and takes the plural verb", () => {
+    expect(
+      formatShowdownWinners([{ name: "Peter" }, { name: "Computer" }]),
+    ).toBe("Peter & Computer win!");
+  });
+
+  test("no winners list gives an empty string instead of a stray verb", () => {
+    expect(formatShowdownWinners(undefined)).toBe("");
+    expect(formatShowdownWinners([])).toBe("");
   });
 });
