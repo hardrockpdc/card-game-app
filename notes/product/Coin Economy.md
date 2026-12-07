@@ -241,8 +241,10 @@ decks. Table felts and profile frames follow the same pattern once decks are pro
   (unlock flow, locked-deck gating). Free: Classic, Neon. Others 3,000. Pure JS.
 - ✅ **Daily bonus** — `game/dailyBonus.js` (7-day streak, 100/125/150/175/200/250
   + 1,000 jackpot; resets on a missed day; tracks consecutive/best streak for the
-  loyalty achievements). UI: `components/DailyBonusModal.js`, auto-surfaced from
-  `HomeScreen.js` on focus when claimable. Tests in `__tests__/dailyBonus.test.js`.
+  loyalty achievements). UI: `components/DailyBonusModal.js`. Since 2026-12-07
+  ([[UX-6]]) `HomeScreen.js` opens it by itself once a day while claimable
+  (`takeDailyBonusAutoShow`), and a 🎁 button next to the coin pill reopens it until
+  claimed. Tests in `__tests__/dailyBonus.test.js`.
 - ✅ **Player ranks** — `game/ranks.js` (`getRank`/`getRankProgress` off lifetime
   earned). Shown on the Profile wallet card with a progress bar. Tests in
   `__tests__/ranks.test.js`. Still TODO: show rank next to names in the online lobby.
