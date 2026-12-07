@@ -2,11 +2,11 @@
 id: LAUNCH-6
 type: launch
 area: build
-status: unclear
+status: open
 severity: low
 opened: 2026-12-05
-verified: 2026-12-05
-evidence: "Android-only run of the full prebuild plugin chain (Expo default plugins included, in memory) on 2026-12-05 produced an app manifest with NO entry at all for READ_MEDIA_IMAGES, READ_MEDIA_VIDEO or READ_EXTERNAL_STORAGE — neither the plain permissions nor the tools:node=remove markers that android.blockedPermissions writes for them. plugins/withoutMediaPermissions.js filters every uses-permission with those names, which also deletes the remove markers. node_modules/expo-image-picker/android/src/main/AndroidManifest.xml:8 declares READ_EXTERNAL_STORAGE with no maxSdkVersion, so the manifest merger would add it back. The same run also listed SYSTEM_ALERT_WINDOW, WRITE_EXTERNAL_STORAGE and VIBRATE, which app.json does not request; whether they survive into a real build is unknown"
+verified: 2026-12-07
+evidence: "Confirmed on a real build 2026-12-07: adb dumpsys package on the installed versionCode 10 preview build (release) requests READ_EXTERNAL_STORAGE, WRITE_EXTERNAL_STORAGE and SYSTEM_ALERT_WINDOW, none of which app.json asks for. READ_MEDIA_IMAGES and READ_MEDIA_VIDEO are absent. Cause, from the 2026-12-05 plugin-chain run: plugins/withoutMediaPermissions.js deletes every uses-permission named READ_MEDIA_IMAGES, READ_MEDIA_VIDEO or READ_EXTERNAL_STORAGE, including the tools:node=remove markers android.blockedPermissions writes, so expo-image-picker's library manifest (AndroidManifest.xml:8, no maxSdkVersion) puts READ_EXTERNAL_STORAGE back. Where SYSTEM_ALERT_WINDOW and WRITE_EXTERNAL_STORAGE come from is not traced"
 ---
 
 ## Problem
@@ -29,24 +29,38 @@ The same plugin-chain run also showed `SYSTEM_ALERT_WINDOW`, `WRITE_EXTERNAL_STO
 `VIBRATE`, which `app.json` never asks for. These probably come from Expo's Android
 template. Whether a real EAS build keeps them could not be settled from the container.
 
-## Why `unclear`, not `open`
+## Device check 2026-12-07 (now `open`)
 
-Nothing here has been seen in a built app. The container cannot run a Gradle build, so the
+Run over Wireless debugging on the installed preview APK (versionCode 10, a release build
+with the same plugins as production), with
+`adb shell dumpsys package com.pedro.cardgameapp`.
+
+- `READ_EXTERNAL_STORAGE` is requested: **true**. Not granted.
+- `WRITE_EXTERNAL_STORAGE` is requested: **true**. Not granted.
+- `SYSTEM_ALERT_WINDOW` ("display over other apps") is requested: **true**.
+- `READ_MEDIA_IMAGES` and `READ_MEDIA_VIDEO` are requested: **false**, absent.
+- `VIBRATE` is requested: **true**. Expected, since the app uses haptics.
+- `CAMERA` is requested: **true**. Expected, since `app.json` asks for it for the profile
+  photo.
+
+So the guess below was right: the extras survive into a real build. Where
+`SYSTEM_ALERT_WINDOW` and `WRITE_EXTERNAL_STORAGE` come from is still not traced.
+
+None of these needs a Play Console declaration the way the foreground service in
+[[LAUNCH-5]] did, so this does not block the versionCode 10 upload. It is still
+permissions the app never uses.
+
+## Why it was `unclear` until 2026-12-07
+
+Nothing here had been seen in a built app. The container cannot run a Gradle build, so the
 merged manifest — the only thing that matters — is unverified. It might be harmless:
 `READ_EXTERNAL_STORAGE` grants nothing on Android 13+, and Play's photo-and-video
 permissions policy is about `READ_MEDIA_IMAGES` / `READ_MEDIA_VIDEO`, which no library
 declares.
 
-## How to settle it
+## Likely fix (not started)
 
-Either of these shows the real permission list:
-
-- Play Console → App bundle explorer → versionCode 9 → permissions (read-only, can be done
-  now).
-- After the next dev-client rebuild:
-  `adb shell dumpsys package com.pedro.cardgameapp | grep permission`.
-
-If `READ_EXTERNAL_STORAGE` (or the template extras) is there and unwanted, the likely fix
+Settled by the 2026-12-07 device check above. For `READ_EXTERNAL_STORAGE`, the likely fix
 is to stop `withoutMediaPermissions.js` from deleting entries that carry
 `tools:node="remove"`, so `blockedPermissions` does its job. That needs its own device
 check, because the photo picker's "no permission prompt" behaviour depends on it.

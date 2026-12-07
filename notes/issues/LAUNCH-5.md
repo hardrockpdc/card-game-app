@@ -5,8 +5,8 @@ area: build
 status: partial
 severity: medium
 opened: 2026-09-10
-verified: 2026-12-05
-evidence: "Fixed in code 2026-12-05, not yet built. app.json android.blockedPermissions now lists FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK and RECORD_AUDIO; new plugins/withoutAudioServices.js adds tools:node=remove for expo-audio's AudioControlsService and AudioRecordingService (__tests__/withoutAudioServices.test.js). An Android-only run of the full prebuild plugin chain shows all five remove markers in the app manifest. Pending: dev-client rebuild + device check that sounds still play and the permissions are gone, then the versionCode 10 upload and the Play Console declaration clearing"
+verified: 2026-12-07
+evidence: "Fixed in code 2026-12-05. app.json android.blockedPermissions lists FOREGROUND_SERVICE, FOREGROUND_SERVICE_MEDIA_PLAYBACK and RECORD_AUDIO; plugins/withoutAudioServices.js adds tools:node=remove for expo-audio's AudioControlsService and AudioRecordingService (__tests__/withoutAudioServices.test.js). On 2026-12-07 adb dumpsys package on the installed versionCode 10 preview build (a release build) listed none of the three permissions and neither service. Pending: confirm on the device that sounds still play and mute works, then the versionCode 10 upload and the Play Console declaration clearing"
 ---
 
 ## Problem
@@ -145,3 +145,16 @@ namespace. `npm test`: 51 suites / 599 tests green.
 3. After the versionCode 10 upload: Play Console → App bundle explorer lists neither
    permission, and the overdue declaration clears. Whether it clears while versionCode 9
    (closed) and 8 (internal) are still active is unknown.
+
+## Device check 2026-12-07
+
+Run over Wireless debugging on the installed preview APK (versionCode 10, versionName
+1.1.0). The preview profile makes a release build with the same plugins as production.
+
+- Item 1: `adb shell dumpsys package com.pedro.cardgameapp` lists none of
+  `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK` or `RECORD_AUDIO`, and no
+  `AudioControlsService` or `AudioRecordingService`: **true**.
+- Item 2, sounds still play and mute works: **unclear**, needs Pedro's ears.
+- Item 3, the Play Console declaration clears: **unclear**, waits for the upload.
+
+The same dump showed other permissions this issue does not cover; see [[LAUNCH-6]].
