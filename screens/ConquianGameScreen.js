@@ -1645,62 +1645,70 @@ export default function ConquianGameScreen({ navigation, route }) {
         menuItems={menuItems}
       />
       <YourTurnBanner visible={showTurnBanner} />
-      {/* Up to 3 opponents as full-width stacked bars, then the Active card. */}
+      {/* Up to 3 opponents as stacked bars on the left, the Active card in its
+          own column on the right. The card never shares height with the bars,
+          so a crowded table can't push it under the meld panel; the bars
+          scroll if they still don't fit. */}
       <View style={styles.centerSection}>
-        <View style={styles.oppStack}>
-          {[0, 1, 2].map((i) => (
-            <View key={i}>{renderOppBar(opponents[i])}</View>
-          ))}
-        </View>
+        <View style={styles.centerRow}>
+          <ScrollView
+            style={styles.oppScroll}
+            contentContainerStyle={styles.oppStack}
+          >
+            {[0, 1, 2].map((i) => (
+              <View key={i}>{renderOppBar(opponents[i])}</View>
+            ))}
+          </ScrollView>
 
-        <View style={styles.activeArea}>
-          <Text style={styles.pileLabel}>Active</Text>
-          {activeCard && !activeStaged ? (
-            isMyTurn && turnPhase === "action" ? (
-              <GestureDetector
-                gesture={meldDrag.makeDragGesture({
-                  type: "active",
-                  cardId: activeCard.id,
-                  card: activeCard,
-                })}
-              >
-                <TouchableOpacity
-                  onPress={handleTapActiveCard}
-                  activeOpacity={0.7}
-                  style={[
-                    styles.activeCardTappable,
-                    isActiveCardSelected && styles.activeCardSelected,
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Take ${activeCard.rank} of ${activeCard.suit}`}
-                  accessibilityHint="Drag into the New Meld zone, or tap to take"
+          <View style={styles.activeArea}>
+            <Text style={styles.pileLabel}>Active</Text>
+            {activeCard && !activeStaged ? (
+              isMyTurn && turnPhase === "action" ? (
+                <GestureDetector
+                  gesture={meldDrag.makeDragGesture({
+                    type: "active",
+                    cardId: activeCard.id,
+                    card: activeCard,
+                  })}
                 >
-                  <View style={activeDragHidden ? styles.cardHidden : null}>
-                    <Card rank={activeCard.rank} suit={activeCard.suit} />
-                  </View>
-                  <Text style={styles.activeTapHint}>
-                    {isActiveCardSelected
-                      ? "Pick cards to meld"
-                      : "Drag or tap"}
-                  </Text>
-                </TouchableOpacity>
-              </GestureDetector>
-            ) : (
-              <View>
-                <Card rank={activeCard.rank} suit={activeCard.suit} />
+                  <TouchableOpacity
+                    onPress={handleTapActiveCard}
+                    activeOpacity={0.7}
+                    style={[
+                      styles.activeCardTappable,
+                      isActiveCardSelected && styles.activeCardSelected,
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Take ${activeCard.rank} of ${activeCard.suit}`}
+                    accessibilityHint="Drag into the New Meld zone, or tap to take"
+                  >
+                    <View style={activeDragHidden ? styles.cardHidden : null}>
+                      <Card rank={activeCard.rank} suit={activeCard.suit} />
+                    </View>
+                    <Text style={styles.activeTapHint}>
+                      {isActiveCardSelected
+                        ? "Pick cards to meld"
+                        : "Drag or tap"}
+                    </Text>
+                  </TouchableOpacity>
+                </GestureDetector>
+              ) : (
+                <View>
+                  <Card rank={activeCard.rank} suit={activeCard.suit} />
+                </View>
+              )
+            ) : activeStaged ? (
+              <View style={styles.emptySlot}>
+                <Text style={styles.emptySlotText}>✓</Text>
               </View>
-            )
-          ) : activeStaged ? (
-            <View style={styles.emptySlot}>
-              <Text style={styles.emptySlotText}>✓</Text>
-            </View>
-          ) : (
-            <View style={styles.emptySlot}>
-              <Text style={styles.emptySlotText}>—</Text>
-            </View>
-          )}
-          {statusMsg ? <Text style={styles.errorMsg}>{statusMsg}</Text> : null}
+            ) : (
+              <View style={styles.emptySlot}>
+                <Text style={styles.emptySlotText}>—</Text>
+              </View>
+            )}
+          </View>
         </View>
+        {statusMsg ? <Text style={styles.errorMsg}>{statusMsg}</Text> : null}
       </View>
 
       {/* New Meld staging zone — collapsible via the wide chevron handle */}
@@ -2113,7 +2121,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: scale(12),
     paddingVertical: scale(4),
   },
-  // The 3 stacked opponent bars at the top.
+  // Opponent bars on the left (scrolling if too tall), the Active card on the
+  // right.
+  centerRow: { flex: 1, flexDirection: "row", gap: scale(8) },
+  oppScroll: { flex: 1 },
+  // The 3 stacked opponent bars.
   oppStack: { gap: scale(6) },
   oppBar: {
     backgroundColor: "#16213e",
@@ -2130,9 +2142,10 @@ const styles = StyleSheet.create({
     gap: scale(6),
   },
   oppBarMelds: { marginTop: scale(4) },
-  // The Active card centered in the space below the opponents.
+  // The Active card in its own column right of the opponent bars, centered
+  // top to bottom. No flex: the column is as wide as the card and is never
+  // squeezed, so the card can't spill over the bars or under the meld panel.
   activeArea: {
-    flex: 1,
     alignItems: "center",
     justifyContent: "center",
   },

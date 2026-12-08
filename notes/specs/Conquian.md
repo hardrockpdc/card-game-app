@@ -187,10 +187,10 @@ When holding only 1 card, you cannot form a brand-new 3-card meld (only 2 cards 
 
 ## UI Requirements
 
-- **Layout:** Stacked — other players' info at top, your hand at bottom, table center
+- **Layout:** Stacked — other players' bars at the top left, the Active slot in a column to their right, your melds and your hand pinned at the bottom. Since 2026-12-08 ([[BUG-26]]) the Active card has its own column: below the bars it got squeezed out of view in four-player games
 - **Hand sort:** Hand is auto-sorted (by rank). *(The originally-planned drag-to-reorder via `react-native-draggable-flatlist` was dropped — that dependency was removed from the project on 2026-06-04.)*
 - **Meld interaction:** Multi-select cards in hand → tap "Meld" button → system validates and places
-- **Active Slot:** Central UI area showing the current chain card
+- **Active Slot:** The column right of the opponent bars, showing the current chain card
 - **Meld Counter:** Show "7/9" style indicator next to each player's avatar (cards melded / target)
 - **Turn indicator:** Visual highlight (glow/border) AND text label ("Pedro's Turn")
 - **Take/Pass buttons:** Appear only when you're being offered the active card
